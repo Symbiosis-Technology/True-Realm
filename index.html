@@ -1,0 +1,1326 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>True Realm-真界</title>
+<meta name="description" content="True Realm 是一款 Android 网络与定位体检工具：定位只认卫星与基站，不看出口 IP；每一条网络结论都标注它撑得住到什么程度。" />
+<link rel="icon" href="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/KDu8bMaueofyr3xQIxUcjfVnnQg" />
+<link rel="preconnect" href="https://miaoda.feishu.cn" />
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&family=JetBrains+Mono:wght@400;500&display=swap" />
+<style>
+/* ============================================================
+   0. 设计令牌
+   ============================================================ */
+:root{
+  --bg:#05070c;
+  --bg-2:#080d14;
+  --ink:#f1f7fa;
+  --ink-2:#c3d3dd;
+  --muted:#8ca0ae;
+  --dim:#63788a;
+  --line:rgba(140,160,174,.16);
+  --line-2:rgba(140,160,174,.28);
+  --accent:#37e4cf;
+  --accent-2:#5c8dff;
+--good:#37e0a0;
+  --warn:#ffc15c;
+  --bad:#ff5d6c;
+  --glass-bg:rgba(16,27,37,.62);
+  --glass-blur:22px;
+  --glass-sat:150%;
+  --glass-alpha:.62;
+  --radius:18px;
+  --radius-lg:26px;
+  --maxw:1180px;
+  --nav-h:64px;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:"Noto Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+}
+
+/* ============================================================
+   1. 基础
+   ============================================================ */
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);
+  font-size:15px;line-height:1.75;-webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+a{color:inherit;text-decoration:none}
+img{max-width:100%;display:block}
+button{font-family:inherit}
+::selection{background:rgba(55,228,207,.28);color:#fff}
+
+.bg-orbs{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.bg-orbs i{position:absolute;display:block;border-radius:50%;filter:blur(80px);opacity:.5}
+.bg-orbs i:nth-child(1){width:640px;height:640px;left:-160px;top:-220px;background:radial-gradient(circle,rgba(55,228,207,.30),transparent 66%)}
+.bg-orbs i:nth-child(2){width:720px;height:720px;right:-260px;top:120px;background:radial-gradient(circle,rgba(92,141,255,.26),transparent 66%)}
+.bg-orbs i:nth-child(3){width:560px;height:560px;left:36%;bottom:-280px;background:radial-gradient(circle,rgba(150,110,255,.20),transparent 68%)}
+.grid-veil{
+  position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.5;
+  background-image:linear-gradient(rgba(140,160,174,.07) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(140,160,174,.07) 1px,transparent 1px);
+  background-size:64px 64px;
+  mask-image:radial-gradient(circle at 50% 0%,#000 0%,transparent 78%);
+  -webkit-mask-image:radial-gradient(circle at 50% 0%,#000 0%,transparent 78%);
+}
+
+.wrap{width:100%;max-width:var(--maxw);margin:0 auto;padding:0 24px;position:relative;z-index:1}
+/* ============================================================
+   2. 导航
+   ============================================================ */
+.nav{
+  position:sticky;top:0;z-index:60;
+  backdrop-filter:blur(20px) saturate(160%);
+  -webkit-backdrop-filter:blur(20px) saturate(160%);
+  background:rgba(5,7,12,.72);
+  border-bottom:1px solid var(--line);
+}
+.nav-in{max-width:var(--maxw);margin:0 auto;padding:0 24px;height:var(--nav-h);
+  display:flex;align-items:center;gap:18px}
+.brand{display:flex;align-items:center;gap:10px;flex:0 0 auto}
+.brand img{width:30px;height:30px;border-radius:9px;border:1px solid rgba(255,255,255,.18);
+  box-shadow:0 6px 18px rgba(55,228,207,.18)}
+.brand b{font-size:15px;letter-spacing:.4px;font-weight:700}
+.brand em{font-style:normal;font-family:var(--mono);font-size:10px;color:var(--dim);
+  border:1px solid var(--line-2);border-radius:999px;padding:1px 6px;margin-left:2px}
+.nav-links{display:flex;align-items:center;gap:2px;margin-left:auto}
+.nav-links a{
+  position:relative;padding:8px 12px;border-radius:10px;font-size:13.5px;color:var(--ink-2);
+transition:color .18s ease,background .18s ease;
+}
+.nav-links a:hover{color:var(--ink);background:rgba(140,160,174,.10)}
+.nav-links a.on{color:var(--ink);background:rgba(55,228,207,.10)}
+.nav-links a.on::after{
+  content:"";position:absolute;left:12px;right:12px;bottom:3px;height:2px;border-radius:2px;
+  background:linear-gradient(90deg,var(--accent),var(--accent-2));
+}
+.nav-cta{
+  margin-left:8px;padding:8px 15px;border-radius:11px;font-size:13px;font-weight:500;
+  color:#04141a;background:linear-gradient(120deg,var(--accent),#7fe6d8);
+  border:1px solid rgba(255,255,255,.24);box-shadow:0 8px 22px rgba(55,228,207,.22);
+}
+.nav-cta:hover{filter:brightness(1.06)}
+.burger{display:none;margin-left:auto;width:40px;height:36px;border-radius:10px;
+  border:1px solid var(--line-2);background:rgba(16,27,37,.6);color:var(--ink);cursor:pointer}
+.burger span{display:block;width:16px;height:1.6px;margin:4px auto;background:currentColor;border-radius:2px}
+.drawer{display:none}
+.drawer.open{display:block;border-top:1px solid var(--line);background:rgba(5,7,12,.96);
+backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.drawer a{display:block;padding:12px 24px;border-bottom:1px solid rgba(140,160,174,.08);font-size:14px;color:var(--ink-2)}
+.drawer a.on{color:var(--accent)}
+.drawer-dl{margin-top:8px;color:var(--accent) !important;border-top:1px solid rgba(255,255,255,.1);padding-top:12px !important}
+
+.progress{position:fixed;left:0;top:0;height:2px;width:0;z-index:70;
+  background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .1s linear}
+
+/* ============================================================
+   3. 通用排版与组件
+   ============================================================ */
+.page{display:none;animation:fade .38s ease both}
+.page.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+.sec{padding:72px 0}
+.sec.tight{padding:44px 0}
+.sec-head{max-width:760px;margin:0 0 34px}
+.eyebrow{
+  display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;
+letter-spacing:.16em;text-transform:uppercase;color:var(--accent);
+  border:1px solid rgba(55,228,207,.28);background:rgba(55,228,207,.07);
+  border-radius:999px;padding:4px 10px;margin-bottom:16px;
+}
+.eyebrow i{width:5px;height:5px;border-radius:50%;background:var(--accent);display:block;
+  box-shadow:0 0 8px var(--accent)}
+h1,h2,h3,h4{margin:0;letter-spacing:-.01em;line-height:1.28;font-weight:700}
+h1{font-size:clamp(34px,5.2vw,58px);font-weight:900;letter-spacing:-.03em}
+h2{font-size:clamp(24px,3.1vw,34px);font-weight:700}
+h3{font-size:18px}
+h4{font-size:15px}
+p{margin:0;color:var(--ink-2)}
+.lead{font-size:clamp(15px,1.7vw,17.5px);color:var(--ink-2);line-height:1.8;max-width:64ch}
+.sub{color:var(--muted);font-size:14px}
+.mono{font-family:var(--mono);font-size:12.5px;letter-spacing:.02em}
+.mt8{margin-top:8px}.mt14{margin-top:14px}.mt24{margin-top:24px}.mt40{margin-top:40px}
+
+.glass{
+  position:relative;border-radius:var(--radius);
+  background:linear-gradient(180deg,rgba(24,38,50,calc(var(--glass-alpha) + .16)),rgba(11,18,25,calc(var(--glass-alpha) * .62)));
+border:1px solid var(--line-2);
+  backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));
+  -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));
+  box-shadow:0 18px 50px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.10);
+}
+.card{padding:22px}
+.card-h{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.card-h .dot{width:22px;height:22px;border-radius:7px;flex:0 0 auto;
+  background:linear-gradient(135deg,rgba(55,228,207,.9),rgba(92,141,255,.85));
+  box-shadow:0 0 16px rgba(55,228,207,.32)}
+.card-h h3{font-size:15.5px}
+.card p{font-size:13.6px;color:var(--muted);line-height:1.8}
+
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.split{display:grid;grid-template-columns:1.05fr .95fr;gap:32px;align-items:center}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:11px 20px;border-radius:12px;font-size:14px;font-weight:500;cursor:pointer;
+border:1px solid transparent;transition:transform .16s ease,filter .16s ease,background .16s ease}
+.btn:hover{transform:translateY(-1px)}
+.btn-p{color:#04141a;background:linear-gradient(120deg,var(--accent),#8be9dc);
+  border-color:rgba(255,255,255,.26);box-shadow:0 12px 30px rgba(55,228,207,.22)}
+.btn-g{color:var(--ink);background:rgba(255,255,255,.04);border-color:var(--line-2)}
+.btn-g:hover{background:rgba(255,255,255,.08)}
+.btn-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-family:var(--mono);
+  padding:3px 9px;border-radius:999px;border:1px solid var(--line-2);color:var(--ink-2);
+  background:rgba(255,255,255,.03)}
+.chip.s{border-color:rgba(55,224,160,.4);color:#8bf0c6;background:rgba(55,224,160,.10)}
+.chip.m{border-color:rgba(92,141,255,.42);color:#a9c1ff;background:rgba(92,141,255,.10)}
+.chip.w{border-color:rgba(255,193,92,.4);color:#ffd79a;background:rgba(255,193,92,.10)}
+.chip.n{border-color:rgba(140,160,174,.32);color:var(--dim);background:rgba(140,160,174,.06)}
+table{width:100%;border-collapse:collapse;font-size:13.2px}
+th,td{text-align:left;padding:12px 14px;border-bottom:1px solid rgba(140,160,174,.12);vertical-align:top}
+th{font-size:11.5px;font-family:var(--mono);letter-spacing:.08em;color:var(--dim);
+  font-weight:500;text-transform:uppercase;white-space:nowrap}
+td{color:var(--ink-2)}
+tr:last-child td{border-bottom:none}
+.twrap{overflow-x:auto;border-radius:var(--radius);border:1px solid var(--line)}
+
+/* ============================================================
+   4. 首页 hero
+   ============================================================ */
+.hero{padding:64px 0 40px}
+.hero-grid{display:grid;grid-template-columns:1.06fr .94fr;gap:44px;align-items:center}
+.hero h1 span{background:linear-gradient(100deg,#fff 30%,var(--accent) 62%,#9fc0ff 92%);
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .lead{margin-top:18px}
+.hero .btn-row{margin-top:28px}
+.hero-note{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}
+.stat-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;margin-top:44px;
+border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;
+  background:rgba(140,160,174,.14)}
+.stat{background:rgba(8,13,20,.72);padding:16px 18px;backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px)}
+.stat b{display:block;font-size:20px;font-weight:700;letter-spacing:-.02em}
+.stat span{display:block;font-size:11.5px;color:var(--dim);font-family:var(--mono);margin-top:2px}
+
+/* 设备模拟 */
+.device{
+  position:relative;border-radius:32px;padding:16px;
+  background:linear-gradient(160deg,rgba(38,56,72,.72),rgba(9,14,20,.9));
+  border:1px solid rgba(255,255,255,.14);
+  box-shadow:0 40px 90px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.16);
+  backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);
+}
+.device::after{content:"";position:absolute;inset:-1px;border-radius:33px;pointer-events:none;
+  background:linear-gradient(150deg,rgba(55,228,207,.35),transparent 34%,transparent 62%,rgba(92,141,255,.3));
+  mask:linear-gradient(#000,#000) content-box,linear-gradient(#000,#000);
+mask-composite:exclude;-webkit-mask-composite:xor;padding:1px}
+.d-top{display:flex;align-items:center;gap:8px;padding:2px 6px 12px}
+.d-top b{font-size:12.5px;letter-spacing:.02em}
+.d-top span{margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--dim)}
+.d-body{border-radius:20px;background:rgba(6,10,16,.72);border:1px solid rgba(140,160,174,.18);
+  padding:14px;display:grid;gap:10px}
+.d-card{border-radius:14px;padding:13px 14px;border:1px solid rgba(140,160,174,.16);
+  background:linear-gradient(180deg,rgba(30,46,60,.66),rgba(12,20,28,.5));
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.d-card h5{margin:0 0 8px;font-size:11px;font-family:var(--mono);letter-spacing:.1em;
+  color:var(--dim);text-transform:uppercase;font-weight:500}
+.d-row{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:4px 0}
+.d-row b{font-family:var(--mono);font-size:15px;letter-spacing:.01em}
+.d-row span{font-size:11px;color:var(--dim)}
+.d-bar{height:5px;border-radius:99px;background:rgba(140,160,174,.18);overflow:hidden;margin-top:9px}
+.d-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent-2))}
+.d-kv{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:12px}
+.d-kv span{color:var(--muted)}
+.d-kv b{font-family:var(--mono);font-size:11.5px;color:var(--ink);font-weight:500}
+.d-tag{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-family:var(--mono);
+  padding:2px 7px;border-radius:99px;border:1px solid rgba(55,224,160,.4);
+  color:#8bf0c6;background:rgba(55,224,160,.1)}
+
+/* ============================================================
+   5. 时间线 / 折叠
+   ============================================================ */
+.acc{border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;
+  background:rgba(10,16,23,.5)}
+.acc+.acc{margin-top:10px}
+.acc-h{display:flex;align-items:center;gap:12px;padding:16px 18px;cursor:pointer;
+  user-select:none;transition:background .16s ease}
+.acc-h:hover{background:rgba(140,160,174,.06)}
+.acc-h .idx{font-family:var(--mono);font-size:11px;color:var(--accent);flex:0 0 26px}
+.acc-h h4{flex:1;font-size:14.5px;font-weight:500}
+.acc-h .plus{width:18px;height:18px;position:relative;flex:0 0 auto;opacity:.6}
+.acc-h .plus::before,.acc-h .plus::after{content:"";position:absolute;background:currentColor;
+  border-radius:2px;transition:transform .2s ease}
+.acc-h .plus::before{left:8px;top:2px;width:2px;height:14px}
+.acc-h .plus::after{top:8px;left:2px;height:2px;width:14px}
+.acc.open .acc-h .plus::before{transform:scaleY(0)}
+.acc-b{display:none;padding:0 18px 18px 56px}
+.acc.open .acc-b{display:block}
+.acc-b dl{margin:0;display:grid;gap:10px}
+.acc-b dt{font-size:11.5px;font-family:var(--mono);color:var(--dim);letter-spacing:.06em;margin-bottom:3px}
+.acc-b dd{margin:0;font-size:13.4px;color:var(--ink-2);line-height:1.8}
+
+.timeline{position:relative;padding-left:26px}
+.timeline::before{content:"";position:absolute;left:7px;top:6px;bottom:6px;width:1px;
+  background:linear-gradient(180deg,rgba(55,228,207,.7),rgba(92,141,255,.35),transparent)}
+.tl-item{position:relative;padding:0 0 26px}
+.tl-item::before{content:"";position:absolute;left:-24px;top:7px;width:9px;height:9px;border-radius:50%;
+  background:var(--bg);border:2px solid var(--accent);box-shadow:0 0 12px rgba(55,228,207,.5)}
+.tl-item b{font-size:13.5px}
+.tl-item .v{font-family:var(--mono);font-size:11px;color:var(--accent);margin-right:8px}
+.tl-item p{margin-top:4px;font-size:13px;color:var(--muted)}
+
+/* ============================================================
+   6. 设计语言演示（交互）
+   ============================================================ */
+.demo-grid{display:grid;grid-template-columns:.95fr 1.05fr;gap:28px;align-items:start}
+.preview{
+  position:relative;border-radius:var(--radius-lg);min-height:340px;padding:26px;
+  display:flex;flex-direction:column;gap:14px;overflow:hidden;
+  background:linear-gradient(150deg,#0b1220,#131b2b 45%,#0a1017);
+  border:1px solid rgba(255,255,255,.1);
+}
+.preview .wall{position:absolute;inset:0;z-index:0;opacity:.5;
+  background:
+   radial-gradient(circle at 22% 18%,rgba(255,120,190,.55),transparent 52%),
+radial-gradient(circle at 78% 74%,rgba(80,180,255,.5),transparent 56%),
+   repeating-linear-gradient(115deg,rgba(255,255,255,.05) 0 2px,transparent 2px 14px)}
+.p-card{position:relative;z-index:1;border-radius:16px;padding:16px 17px;border:1px solid rgba(255,255,255,.18);
+  transition:background .2s ease,backdrop-filter .2s ease;
+  background:rgba(255,255,255,var(--g-alpha));
+  backdrop-filter:blur(var(--g-blur)) saturate(var(--g-sat));
+  -webkit-backdrop-filter:blur(var(--g-blur)) saturate(var(--g-sat));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 14px 34px rgba(0,0,0,.3);
+}
+.p-card h5{margin:0 0 6px;font-size:11px;font-family:var(--mono);letter-spacing:.1em;
+  color:rgba(255,255,255,.62);text-transform:uppercase;font-weight:500}
+.p-card p{color:#fff;font-size:var(--p-size,14px);line-height:1.7;text-shadow:0 1px 12px rgba(0,0,0,.5)}
+.p-card b{font-family:var(--mono);font-size:13px}
+.ctl{display:grid;gap:16px;padding:22px}
+.ctl-row{display:grid;grid-template-columns:1fr;gap:8px}
+.ctl-row label{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;color:var(--muted)}
+.ctl-row label b{font-family:var(--mono);color:var(--ink);font-size:11.5px;font-weight:500}
+input[type=range]{-webkit-appearance:none;width:100%;height:4px;border-radius:99px;
+  background:rgba(140,160,174,.26);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;
+  background:linear-gradient(135deg,var(--accent),#8be9dc);border:2px solid #04141a;cursor:pointer;
+  box-shadow:0 0 0 4px rgba(55,228,207,.16)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{padding:6px 11px;border-radius:9px;font-size:12px;cursor:pointer;
+  border:1px solid var(--line-2);background:rgba(255,255,255,.03);color:var(--ink-2)}
+.seg button.on{background:rgba(55,228,207,.14);border-color:rgba(55,228,207,.5);color:#bff6ee}
+input[type=color]{width:38px;height:26px;padding:0;border:1px solid var(--line-2);border-radius:7px;
+  background:transparent;cursor:pointer}
+/* ============================================================
+   7. 页脚 / 弹窗
+   ============================================================ */
+footer{border-top:1px solid var(--line);margin-top:40px;padding:44px 0 34px;position:relative;z-index:1;
+  background:linear-gradient(180deg,rgba(8,13,20,0),rgba(8,13,20,.9))}
+.f-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:28px}
+.f-brand{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.f-brand img{width:28px;height:28px;border-radius:8px;border:1px solid rgba(255,255,255,.16)}
+.f-brand b{font-size:14px}
+.f-col h6{margin:0 0 10px;font-size:11px;font-family:var(--mono);letter-spacing:.1em;
+  color:var(--dim);text-transform:uppercase;font-weight:500}
+.f-col a{display:block;padding:4px 0;font-size:12.8px;color:var(--muted)}
+.f-col a:hover{color:var(--ink)}
+.f-bot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;
+  margin-top:34px;padding-top:18px;border-top:1px solid rgba(140,160,174,.1);
+font-size:11.8px;color:var(--dim);font-family:var(--mono)}
+.f-bot .lgl{display:flex;gap:16px;flex-wrap:wrap}
+.f-bot .lgl a{cursor:pointer}
+.f-bot .lgl a:hover{color:var(--ink-2)}
+
+.modal{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;padding:24px;
+  background:rgba(2,4,8,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.modal.on{display:flex}
+.modal-box{max-width:640px;width:100%;max-height:78vh;overflow:auto;padding:28px;border-radius:var(--radius-lg)}
+.modal-box h3{margin-bottom:12px}
+.modal-box p{font-size:13.2px;color:var(--muted);margin-bottom:10px}
+.modal-x{position:absolute;top:14px;right:16px;background:none;border:none;color:var(--dim);
+  font-size:20px;cursor:pointer;line-height:1}
+
+/* 提示条 */
+.callout{display:flex;gap:12px;padding:16px 18px;border-radius:14px;
+  border:1px solid rgba(255,193,92,.3);background:rgba(255,193,92,.06)}
+.callout .ic{flex:0 0 auto;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;
+font-size:11px;font-family:var(--mono);color:#241a06;background:var(--warn);font-weight:700}
+.callout p{font-size:13px;color:#f0dcc0;line-height:1.75}
+
+/* ============================================================
+   8. 响应式
+   ============================================================ */
+@media (max-width:1000px){
+  .hero-grid,.split,.demo-grid{grid-template-columns:1fr;gap:30px}
+  .g4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .g3{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .f-grid{grid-template-columns:1fr 1fr}
+  .device{max-width:440px;margin:0 auto}
+}
+@media (max-width:780px){
+  .nav-links{display:none}
+  .nav-cta{display:none}
+  .burger{display:block}
+  .sec{padding:52px 0}
+  .stat-strip{grid-template-columns:repeat(2,1fr)}
+  .g2,.g3,.g4{grid-template-columns:1fr}
+  .f-grid{grid-template-columns:1fr}
+  .acc-b{padding-left:18px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+  html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+<div class="bg-orbs"><i></i><i></i><i></i></div>
+<div class="grid-veil"></div>
+<div class="progress" id="prog"></div>
+
+<!-- ============ 顶部导航 ============ -->
+<header class="nav">
+  <div class="nav-in">
+    <a class="brand" href="#/" aria-label="True Realm 首页">
+      <img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/KDu8bMaueofyr3xQIxUcjfVnnQg" alt="True Realm 图标" />
+      <b>True Realm</b>
+      <em>v4.0</em>
+    </a>
+    <nav class="nav-links" id="navLinks">
+      <a href="#/" data-r="/">首页</a>
+      <a href="#/product" data-r="/product">产品能力</a>
+      <a href="#/diagnostics" data-r="/diagnostics">深度诊断</a>
+      <a href="#/design" data-r="/design">设计语言</a>
+      <a href="#/security" data-r="/security">安全与隐私</a>
+      <a href="#/release" data-r="/release">版本</a>
+      <a href="#/faq" data-r="/faq">常见问题</a>
+      <a href="#/about" data-r="/about">关于</a>
+    </nav>
+    <a class="nav-cta" href="https://my.feishu.cn/file/MfacbAmSQob9G2xdkfkc0fLVnme" target="_blank" rel="noopener">下载安装包</a>
+<button class="burger" id="burger" aria-label="打开菜单" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+  <div class="drawer" id="drawer">
+    <a href="#/" data-r="/">首页</a>
+    <a href="#/product" data-r="/product">产品能力</a>
+    <a href="#/diagnostics" data-r="/diagnostics">深度诊断</a>
+    <a href="#/design" data-r="/design">设计语言</a>
+    <a href="#/security" data-r="/security">安全与隐私</a>
+    <a href="#/release" data-r="/release">版本与安装</a>
+    <a href="#/faq" data-r="/faq">常见问题</a>
+    <a href="#/about" data-r="/about">关于</a>
+    <a href="https://my.feishu.cn/file/MfacbAmSQob9G2xdkfkc0fLVnme" target="_blank" rel="noopener" class="drawer-dl">下载安装包 ↓</a>
+  </div>
+</header>
+
+<main class="wrap" id="view">
+
+<!-- ============================================================
+     视图：首页
+     ============================================================ -->
+<section class="page" data-r="/">
+  <div class="hero">
+    <div class="hero-grid">
+      <div>
+        <span class="eyebrow"><i></i>Android · v4.0 · 5.8 MB</span>
+<h1><span>真实地址，<br />真实网络。</span></h1>
+        <p class="lead">True Realm 把一件常被混淆的事拆开来测：<strong style="color:var(--ink)">你在哪</strong>，与<strong style="color:var(--ink)">你的网络从哪出去</strong>。定位只认卫星与基站，不看出口 IP；网络体检的每一条结论都标注它撑得住到什么程度。</p>
+        <div class="btn-row">
+          <a class="btn btn-p" href="#/release">查看版本与安装 <span aria-hidden="true">→</span></a>
+          <a class="btn btn-g" href="#/diagnostics">阅读诊断判据</a>
+        </div>
+        <div class="hero-note">
+          <span class="chip s">GNSS 定位，与 VPN 无关</span>
+          <span class="chip m">7 项深度诊断</span>
+          <span class="chip">零第三方依赖</span>
+        </div>
+      </div>
+
+      <!-- 设备模拟 -->
+      <div class="device" aria-hidden="true">
+        <div class="d-top">
+          <b>True Realm</b>
+          <span>v4.0 · build 23</span>
+        </div>
+        <div class="d-body">
+          <div class="d-card">
+            <h5>真实地址</h5>
+            <div class="d-row"><b>34.2581° N</b><span>113.5326° E</span></div>
+            <div class="d-row"><b style="font-size:12.5px;color:var(--ink-2)">河南省 · 许昌市 · 魏都区</b><span>±12 m</span></div>
+<div class="d-bar"><i style="width:86%"></i></div>
+            <div class="d-row" style="margin-top:8px"><span class="d-tag">强定位 · 卫星 14 颗</span><span>WGS84</span></div>
+          </div>
+          <div class="d-card">
+            <h5>网络出口</h5>
+            <div class="d-kv">
+              <span>出口 IP（v4）</span><b>112.45.xx.xx</b>
+              <span>代理状态</span><b>未检测到 TUN</b>
+              <span>下载 / 上传</span><b>48.2 / 12.7 Mbps</b>
+              <span>抖动 / 丢包</span><b>3.1 ms / 0.0 %</b>
+            </div>
+          </div>
+          <div class="d-card">
+            <h5>深度诊断</h5>
+            <div class="d-kv">
+              <span>解析器出口</span><b>同省运营商递归</b>
+              <span>证书</span><b>与基线一致</b>
+              <span>DNS 泄漏</span><b>未发现</b>
+            </div>
+            <div class="d-row" style="margin-top:8px"><span class="d-tag">证据强度：强 / 中 / 弱</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stat-strip">
+      <div class="stat"><b>5.8 MB</b><span>安装包体积</span></div>
+<div class="stat"><b>7 项</b><span>深度诊断模块</span></div>
+      <div class="stat"><b>0</b><span>第三方依赖</span></div>
+      <div class="stat"><b>7.0+</b><span>Android 版本</span></div>
+    </div>
+  </div>
+
+  <!-- 三根支柱 -->
+  <div class="sec tight">
+    <div class="sec-head">
+      <span class="eyebrow"><i></i>为什么做这个</span>
+      <h2>三件事，市面上没人愿意说清</h2>
+      <p class="lead mt14">多数网络工具把"检测到"当成"确认了"。True Realm 的取舍相反：宁可写"本次判不了"，也不给一个站不住的结论。</p>
+    </div>
+    <div class="grid g3">
+      <div class="glass card">
+        <div class="card-h"><span class="dot"></span><h3>定位只认硬件</h3></div>
+        <p>经纬度来自 GNSS 与基站，与出口 IP 完全解耦。挂了 VPN、换了机场、走了代理，位置还是那个位置。五档精度可调，从省电到高精度自己选。</p>
+      </div>
+      <div class="glass card">
+        <div class="card-h"><span class="dot"></span><h3>结论带强度</h3></div>
+        <p>每条判定后面跟一档证据强度：可复现有对照组的算强，单点观察只算弱，缺必要条件直接写不适用。不把旁证当结论。</p>
+      </div>
+      <div class="glass card">
+        <div class="card-h"><span class="dot"></span><h3>先说测不到什么</h3></div>
+        <p>HTTP 只覆盖粗放注入，按 Host 精准注入测不到；证书首次采集不算通过；没有代理时 IPv6 这项根本没有检测能力。这些都写在界面上。</p>
+</div>
+    </div>
+  </div>
+
+  <!-- 诊断预览 -->
+  <div class="sec">
+    <div class="split">
+      <div>
+        <span class="eyebrow"><i></i>深度诊断</span>
+        <h2>七项检测，各自划清边界</h2>
+        <p class="lead mt14">真实解析器、加密 DNS 对照、证书基线与透明度、IPv6 绕过、系统时间、HTTP 劫持、SNI 阻断。每一项都写清"能下什么结论"和"不能下什么结论"。</p>
+        <div class="btn-row mt24">
+          <a class="btn btn-g" href="#/diagnostics">查看完整判据表</a>
+        </div>
+      </div>
+      <div class="twrap glass">
+        <table>
+          <thead><tr><th>模块</th><th>能下的结论</th><th>强度</th></tr></thead>
+          <tbody>
+            <tr><td><span>配置解析器</span></td><td><span>这几台能不能应答</span></td><td><span class="chip s">强</span></td></tr>
+            <tr><td><span>解析器身份</span></td><td><span>三源一致才算确认出口</span></td><td><span class="chip m">中</span></td></tr>
+            <tr><td><span>加密 DNS 对照</span></td><td><span>可达性与一致性分开报</span></td><td><span class="chip">中 / 无信息</span></td></tr>
+            <tr><td><span>证书基线</span></td><td><span>与上次采集是否一致</span></td><td><span class="chip">中</span></td></tr>
+<tr><td><span>证书透明度</span></td><td><span>获几家日志签名</span></td><td><span class="chip m">中</span></td></tr>
+            <tr><td><span>IPv6 绕过</span></td><td><span>有代理时才判得了</span></td><td><span class="chip n">条件性</span></td></tr>
+            <tr><td><span>HTTP 劫持</span></td><td><span>未发现粗放注入</span></td><td><span class="chip w">弱</span></td></tr>
+            <tr><td><span>SNI 阻断</span></td><td><span>换 SNI 即通才是过滤</span></td><td><span class="chip s">有干净目标时强</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 设计语言 -->
+  <div class="sec tight">
+    <div class="sec-head">
+      <span class="eyebrow"><i></i>设计语言</span>
+      <h2>液态磨砂玻璃，四维可调</h2>
+      <p class="lead mt14">类型决定色调与厚薄，质感决定表面颗粒，浓度决定底衬，清晰度决定背景虚化。四者是不同维度，所以金属玻璃和磨砂玻璃不会长得一样。</p>
+    </div>
+    <div class="grid g4">
+      <div class="glass card"><div class="card-h"><h3>五种类别</h3></div><p>液态 / 冰蓝 / 暗夜 / 金属 / 薄雾，各带独立高光与描边。</p></div>
+      <div class="glass card"><div class="card-h"><h3>三种质感</h3></div><p>通透无颗粒、磨砂细砂、雾面粗砂，颗粒随浓度联动。</p></div>
+<div class="glass card"><div class="card-h"><h3>浓度与清晰度</h3></div><p>底衬浓淡与背景虚化分开调，壁纸再花也不糊字。</p></div>
+      <div class="glass card"><div class="card-h"><h3>颜色与字</h3></div><p>玻璃基色可自定义，字体颜色、字号、壁纸、图标全可换。</p></div>
+    </div>
+    <div class="btn-row mt24"><a class="btn btn-g" href="#/design">在浏览器里试一下 →</a></div>
+  </div>
+
+  <!-- 我们不承诺什么 -->
+  <div class="sec">
+    <div class="sec-head">
+      <span class="eyebrow" style="color:var(--warn);border-color:rgba(255,193,92,.3);background:rgba(255,193,92,.07)"><i style="background:var(--warn);box-shadow:0 0 8px var(--warn)"></i>已知边界</span>
+      <h2>我们不承诺什么</h2>
+    </div>
+    <div class="grid g2">
+      <div class="callout"><span class="ic">1</span><p><strong style="color:#ffe9c7">不是杀毒软件。</strong>不做病毒查杀、不做流量清洗，只负责把网络状态量出来并说清证据能撑到哪。</p></div>
+      <div class="callout"><span class="ic">2</span><p><strong style="color:#ffe9c7">证书透明度停在"中"。</strong>数日志签名与清单核对已做，用日志公钥做签名验签尚未实现，所以不给"强"。</p></div>
+      <div class="callout"><span class="ic">3</span><p><strong style="color:#ffe9c7">HTTP 劫持只覆盖粗放注入。</strong>按 Host 或 UA 精准注入、尾部追加脚本、两侧同经一台设备的情况，测不到。</p></div>
+<div class="callout"><span class="ic">4</span><p><strong style="color:#ffe9c7">部分结论依赖当前链路。</strong>换了 Wi-Fi、开了代理，同一台机器的结论会变，所以每次结果第一行都标检测路径。</p></div>
+    </div>
+  </div>
+
+  <div class="sec tight">
+    <div class="glass card" style="padding:34px;display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between">
+      <div>
+        <h3 style="font-size:20px">装上，然后自己判断</h3>
+        <p class="mt8">不注册、不登录、不上传。所有结果留在本机，想分享就导出一份 PDF。</p>
+      </div>
+      <div class="btn-row">
+        <a class="btn btn-p" href="#/release">版本与安装</a>
+        <a class="btn btn-g" href="#/security">数据怎么处理</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     视图：产品能力
+     ============================================================ -->
+<section class="page" data-r="/product">
+  <div class="sec">
+    <span class="eyebrow"><i></i>产品能力</span>
+    <h2>从定位到体检，一条链路</h2>
+    <p class="lead mt14">十二个模块，共用一套玻璃界面与同一套证据纪律。没有一个功能是为了把列表做长。</p>
+<div class="grid g3 mt40">
+      <div class="glass card"><div class="card-h"><span class="dot"></span><h3>真实地址</h3></div><p>GNSS 定位 + 逆地理编码三级兜底。经纬度、精度半径、卫星数、坐标系一次给全，与出口 IP 无关。</p></div>
+      <div class="glass card"><div class="card-h"><span class="dot"></span><h3>坐标工具箱</h3></div><p>WGS84 / GCJ-02 / BD-09 互转，附度分秒格式与一键复制，方便填表、报点、对图。</p></div>
+      <div class="glass card"><div class="card-h"><span class="dot"></span><h3>代理检测</h3></div><p>枚举网络传输类型与系统代理配置，判断当前是否处于 TUN / VPN 通道，并在每份结果首行标注检测路径。</p></div>
+      <div class="glass card"><div class="card-h"><span class="dot"></span><h3>泄漏检测</h3></div><p>WebRTC 候选地址与三家加密 DNS 交叉比对，分「可达性」与「一致性」两条独立结论，不混为一谈。</p></div>
+      <div class="glass card"><div class="card-h"><span class="dot"></span><h3>测速</h3></div><p>多节点择优，先测延迟再跑带宽，避免把节点本身的拥塞算到你头上。下载、上传、首包分开计时。</p></div>
+      <div class="glass card"><div class="card-h"><span class="dot"></span><h3>稳定性</h3></div><p>连续采样算抖动与丢包，给的是分布不是单次极值，附采样窗口长度。</p></div>
+      <div class="glass card"><div class="card-h"><span class="dot"></span><h3>实时网速</h3></div><p>自绘波形视图，滚动窗口显示近一段时间的速率变化，不申请多余权限。</p></div>
+<div class="glass card"><div class="card-h"><span class="dot"></span><h3>流量去向</h3></div><p>按应用维度统计用量排行，本地读取系统统计，不上传任何条目。</p></div>
+      <div class="glass card"><div class="card-h"><span class="dot"></span><h3>轨迹与 GPX</h3></div><p>记录移动轨迹并导出标准 GPX，可直接丢进地图软件或运动平台。</p></div>
+      <div class="glass card"><div class="card-h"><span class="dot"></span><h3>天气与天文</h3></div><p>定位成功后拉取温度、体感、湿度、风、空气质量与未来三天；另算日出日落与黄金时刻。</p></div>
+      <div class="glass card"><div class="card-h"><span class="dot"></span><h3>PDF 报告</h3></div><p>把一次体检的全部原始记录、判定与强度排成一份可归档的报告，适合留证或发给别人看。</p></div>
+      <div class="glass card"><div class="card-h"><span class="dot"></span><h3>历史与对比</h3></div><p>每次结果落本地，可回看、可对比。同一项两次不一致会明确写"结果不稳定"并附两次原值。</p></div>
+    </div>
+  </div>
+
+  <div class="sec tight">
+    <span class="eyebrow"><i></i>可调项</span>
+    <h2>设置里能改什么</h2>
+    <div class="twrap glass mt24">
+      <table>
+        <thead><tr><th>分组</th><th>项目</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><span>定位</span></td><td><span>差 / 较差 / 中等 / 较强 / 强</span></td><td><span>五档精度，从省电到高精度，档位越高采样越密、耗电越多</span></td></tr>
+<tr><td><span>定位</span></td><td><span>逆地理编码开关</span></td><td><span>关掉只显示经纬度，不发起地址解析请求</span></td></tr>
+          <tr><td><span>外观</span></td><td><span>玻璃类型 / 质感 / 浓度</span></td><td><span>五类型 × 三质感，浓度 0–100 无级可调</span></td></tr>
+          <tr><td><span>外观</span></td><td><span>玻璃颜色 / 清晰度</span></td><td><span>基色自定义（含 6 个快捷色），清晰度控制背景虚化强度</span></td></tr>
+          <tr><td><span>外观</span></td><td><span>字体颜色 / 字号</span></td><td><span>深色壁纸压暗字、浅色壁纸提亮字，字号全局缩放</span></td></tr>
+          <tr><td><span>外观</span></td><td><span>壁纸 / 应用图标</span></td><td><span>自带壁纸可选原图解码，也可上传自定义图标</span></td></tr>
+          <tr><td><span>分享</span></td><td><span>分享应用</span></td><td><span>直接把安装包发给别人，附签名指纹方便核对来源</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     视图：深度诊断
+     ============================================================ -->
+<section class="page" data-r="/diagnostics">
+  <div class="sec">
+    <span class="eyebrow"><i></i>深度诊断</span>
+<h2>把结论钉在证据上</h2>
+    <p class="lead mt14">每个检测项只允许对应一档结论。落不进这一档的说法，就不写进报告。下面七段是完整判据，点开看边界。</p>
+
+    <div class="btn-row mt24">
+      <span class="chip s">［强］可复现、有对照组</span>
+      <span class="chip m">［中］单点但间接可信</span>
+      <span class="chip w">［弱］方向明确、不足以定性</span>
+      <span class="chip n">［不适用］缺必要条件</span>
+    </div>
+
+    <div class="mt40" id="diagAcc">
+      <div class="acc">
+        <div class="acc-h"><span class="idx">01</span><h4>真实解析器与解析器身份</h4><span class="plus"></span></div>
+        <div class="acc-b"><dl>
+          <dt>判据</dt><dd>逐个直连系统配置的解析器查 A 记录，记录应答与耗时；再用三处可控权威域名看权威侧记录到的查询源 IP。</dd>
+          <dt>能下的结论</dt><dd>这几台配置的解析器能不能应答；三处不同域名回显一致时，才写"解析器出口为 X"。</dd>
+          <dt>不能下的结论</dt><dd>不推出网络异常，更不推出污染——外部 53 被运营商拦掉是常态。也不做跨地址族比较，递归 DNS 用自己的 NAT 池出网是默认状态，不等于"DNS 走了另一条链路"。</dd>
+          <dt>强度</dt><dd>可达性［强］；单点回显［弱］，两次一致［中］，三源一致［强］。耗时字段写明含建连与重试，不是 RTT。</dd>
+        </dl></div>
+      </div>
+      <div class="acc">
+        <div class="acc-h"><span class="idx">02</span><h4>加密 DNS 对照</h4><span class="plus"></span></div>
+<div class="acc-b"><dl>
+          <dt>判据</dt><dd>三家 DoH 查同一域名，拆成两个维度：能不能完成 TLS 与查询（可达性）、结果与系统解析是否一致。</dd>
+          <dt>能下的结论</dt><dd>哪几家可达；一致即解析链路上未见改写。</dd>
+          <dt>不能下的结论</dt><dd>不可达不等于污染——境内连不上 Cloudflare / Google 是 TCP 层被阻断；一致也不等于无污染，可能同源同错。</dd>
+          <dt>强度</dt><dd>一致［中］；不可达属"无信息"，不写异常。</dd>
+        </dl></div>
+      </div>
+      <div class="acc">
+        <div class="acc-h"><span class="idx">03</span><h4>证书基线与透明度</h4><span class="plus"></span></div>
+        <div class="acc-b"><dl>
+          <dt>判据</dt><dd>握手后取 leaf 证书 SHA-256、签发者、有效期、链长，同时统计系统信任锚与用户级 CA；再解 SCT 扩展数日志签名，按 log_id 去重并与公开日志清单核对。</dd>
+          <dt>能下的结论</dt><dd>与上次基线一致 = 自上次采集以来未变；存在用户级 CA = 设备级风险，会点名是哪一个。</dd>
+          <dt>不能下的结论</dt><dd>首次采集不能证明未被中间人，那只是信任即接受；"公共 CA 签发"不作为通过条件，那条几乎恒真；用户级 CA 也不等于本次连接被劫持（targetSdk ≥ 24 默认不信任它）。</dd>
+          <dt>强度</dt><dd>与基线一致［中］；首次采集［不适用］；数 SCT 个数［弱］，去重后核对清单命中 ≥2 家［中］。签名验签未实现，所以不给［强］。</dd>
+        </dl></div>
+      </div>
+      <div class="acc">
+        <div class="acc-h"><span class="idx">04</span><h4>IPv6 泄漏</h4><span class="plus"></span></div>
+<div class="acc-b"><dl>
+          <dt>判据</dt><dd>枚举本机全局 IPv6，用 IPv6-only 端点取 v6 出口，再与原生地址逐字节比较，叠加当前代理状态。</dd>
+          <dt>能下的结论</dt><dd>已开代理且 v6 出口等于本机原生地址，判为 IPv6 绕过代理。</dd>
+          <dt>不能下的结论</dt><dd>不比较 v4 与 v6 是否同一出口，跨地址族没有可比性；未开代理时本项没有检测能力，不显示"正常"，直接写不适用。</dd>
+          <dt>强度</dt><dd>有代理时［强］；否则［不适用］。</dd>
+        </dl></div>
+      </div>
+      <div class="acc">
+        <div class="acc-h"><span class="idx">05</span><h4>系统时间</h4><span class="plus"></span></div>
+        <div class="acc-b"><dl>
+          <dt>判据</dt><dd>与服务器时间源比对，取偏差秒数。</dd>
+          <dt>能下的结论</dt><dd>偏差是否足以影响证书有效期校验。</dd>
+          <dt>不能下的结论</dt><dd>走代理时比的是代理节点时钟；秒级精度不足以判断时钟漂移或硬件老化。</dd>
+          <dt>强度</dt><dd>［中］，并写明比对对象。</dd>
+        </dl></div>
+      </div>
+      <div class="acc">
+        <div class="acc-h"><span class="idx">06</span><h4>HTTP 劫持</h4><span class="plus"></span></div>
+        <div class="acc-b"><dl>
+          <dt>判据</dt><dd>两步走。先做站点准入：同一路径明文与加密都要 200、正文大于 0，且 / 与随机路径不能是同一份正文；再做结果比对：四项原始记录（URL、状态码、正文字节数、正文 SHA-256），同一探针连打两次必须一致，另核 Content-Type 与二进制魔数确认拿到的是目标资源。</dd>
+<dt>能下的结论</dt><dd>两侧 hash 一致，写"未发现粗放注入"。</dd>
+          <dt>不能下的结论</dt><dd>不能写"未被劫持"。按 Host 或 UA 精准注入、200 页面尾部追加脚本、两侧同经一台中间设备，都测不到。</dd>
+          <dt>强度</dt><dd>［弱］。站点不合格写"本次判不了：探针站不合格"，读数异常写"探针异常，本次不下结论"，两种都不写"未发现改写"。</dd>
+        </dl></div>
+      </div>
+      <div class="acc">
+        <div class="acc-h"><span class="idx">07</span><h4>SNI 阻断</h4><span class="plus"></span></div>
+        <div class="acc-b"><dl>
+          <dt>判据</dt><dd>先用可信 DoH 拿真实 IP，再对同一 IP 发三组 ClientHello：原 SNI、境内 SNI、不带 SNI，记录失败时机。另做一组不依赖跨境连通性的敏感性测试，覆盖多个网段目标。</dd>
+          <dt>能下的结论</dt><dd>换 SNI 即通 = SNI 关键字过滤；三组全不通 = 连接层问题，不在 SNI。</dd>
+          <dt>不能下的结论</dt><dd>没有干净对照目标时不能判定。系统解析若返回非目标方地址（google.com 解析到 Meta 段属此类），那本身就是污染证据，不能拿来当对照——但这条观察仍会单列上报。</dd>
+          <dt>强度</dt><dd>有干净目标［强］；单目标敏感性结论［弱］，三个以上不同网段复现才升到链路级。</dd>
+        </dl></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec tight">
+    <div class="split">
+      <div>
+        <span class="eyebrow"><i></i>报告纪律</span>
+        <h2>结果怎么写</h2>
+<p class="lead mt14">同一套数据，写法不同就是两份可信度完全不同的报告。True Realm 固定按这几条来。</p>
+        <div class="grid mt24" style="gap:12px">
+          <div class="glass card" style="padding:16px 18px"><div class="card-h" style="margin:0"><h3 style="font-size:14px">首行固定标检测路径</h3></div><p class="mt8" style="font-size:13px">直连 / 经 VPN 代理，附 Wi-Fi 或蜂窝。缺这一行，两条不同路径的结果会被读成自相矛盾。</p></div>
+          <div class="glass card" style="padding:16px 18px"><div class="card-h" style="margin:0"><h3 style="font-size:14px">弱信号单列，不并入主结论</h3></div><p class="mt8" style="font-size:13px">方向明确但不足以定性的观察单独成条标［弱］；两次独立运行复现升到［中］并注明时间；上一轮报过本轮没出现的，写"未复现"并交代处置。</p></div>
+          <div class="glass card" style="padding:16px 18px"><div class="card-h" style="margin:0"><h3 style="font-size:14px">判不了就说缺什么</h3></div><p class="mt8" style="font-size:13px">缺干净对照目标、缺基线、缺代理通道——直接写本次判不了，不拿旁证替代结论，也不用"正常"占位。</p></div>
+        </div>
+      </div>
+      <div class="glass card">
+        <div class="card-h"><span class="dot"></span><h3>一次典型输出的骨架</h3></div>
+<p class="mono" style="color:var(--dim);line-height:2">
+          【检测路径】直连（Wi-Fi）<br />
+          【真实解析器】配置可达 2/2 · 应答 12 ms（含建连）<br />
+          【解析器身份】三源一致 → 出口 112.45.x.x［强］<br />
+          【证书基线】与上次一致［中］ · 获 2 家日志签名［中］<br />
+          【IPv6】未检测到代理 → 不适用<br />
+          【HTTP】未发现粗放注入［弱］ · 四项原始记录已附<br />
+          【SNI】有干净目标，三组对照：（略）<br />
+          【弱信号】· ［弱］某境外 IP 443 不可达<br />
+          【口径】耗时含建连与重试，不是 RTT
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     视图：设计语言
+     ============================================================ -->
+<section class="page" data-r="/design">
+  <div class="sec">
+    <span class="eyebrow"><i></i>设计语言</span>
+    <h2>玻璃是四维的，不是一个开关</h2>
+    <p class="lead mt14">下面这一组控件和 App 里的设置是同一套参数。拖动它，看看文字会不会被壁纸吃掉。</p>
+
+    <div class="demo-grid mt40">
+      <div class="preview" id="preview">
+        <div class="wall"></div>
+        <div class="p-card" id="pc1">
+          <h5>真实地址</h5>
+<p>河南省 许昌市 魏都区<br /><b>34.2581° N · 113.5326° E</b></p>
+        </div>
+        <div class="p-card" id="pc2">
+          <h5>深度诊断</h5>
+          <p>解析器出口与系统解析一致，证书与上次基线一致。<br /><span class="chip m" style="transform:scale(.92);transform-origin:left">证据强度 中</span></p>
+        </div>
+        <div class="p-card" id="pc3">
+          <h5>测速</h5>
+          <p><b>48.2 Mbps</b> 下行 · 抖动 3.1 ms</p>
+        </div>
+      </div>
+
+      <div class="glass ctl">
+        <div class="ctl-row">
+          <label><span>玻璃类型</span><b id="vType">液态</b></label>
+          <div class="seg" id="segType">
+            <button data-t="liquid" class="on">液态</button>
+            <button data-t="ice">冰蓝</button>
+            <button data-t="night">暗夜</button>
+            <button data-t="metal">金属</button>
+            <button data-t="mist">薄雾</button>
+          </div>
+        </div>
+        <div class="ctl-row">
+          <label><span>质感</span><b id="vTex">磨砂</b></label>
+          <div class="seg" id="segTex">
+            <button data-x="clear">通透</button>
+<button data-x="frost" class="on">磨砂</button>
+            <button data-x="fog">雾面</button>
+          </div>
+        </div>
+        <div class="ctl-row">
+          <label><span>玻璃浓度</span><b id="vAlpha">62%</b></label>
+          <input type="range" id="rAlpha" min="10" max="95" value="62" />
+        </div>
+        <div class="ctl-row">
+          <label><span>玻璃清晰度</span><b id="vBlur">22px</b></label>
+          <input type="range" id="rBlur" min="0" max="40" value="22" />
+        </div>
+        <div class="ctl-row">
+          <label><span>玻璃颜色</span><b id="vColor">跟随类型</b></label>
+          <div class="seg" style="align-items:center">
+            <input type="color" id="cGlass" value="#1a2a38" />
+            <button id="resetColor">跟随类型</button>
+          </div>
+        </div>
+        <div class="ctl-row">
+          <label><span>字体颜色</span><b id="vInk">#FFFFFF</b></label>
+          <input type="color" id="cInk" value="#ffffff" />
+        </div>
+        <div class="ctl-row">
+          <label><span>字体大小</span><b id="vSize">14px</b></label>
+<input type="range" id="rSize" min="11" max="20" value="14" />
+        </div>
+      </div>
+    </div>
+
+    <div class="grid g3 mt40">
+      <div class="glass card"><div class="card-h"><h3>类型 = 色调与厚薄</h3></div><p>液态清透、冰蓝偏冷、暗夜压暗、金属带斜向高光、薄雾近乎半透明。五个类型各有自己的描边强度。</p></div>
+      <div class="glass card"><div class="card-h"><h3>质感 = 表面颗粒</h3></div><p>通透不加颗粒，磨砂是细砂，雾面是粗砂。颗粒强度随浓度联动，浓度越高颗粒越明显。</p></div>
+      <div class="glass card"><div class="card-h"><h3>浓度与清晰度 = 底衬与虚化</h3></div><p>浓度决定玻璃本身有多不透明，清晰度决定背景被虚化多少。壁纸太花时，调清晰度比调浓度更有效。</p></div>
+    </div>
+
+    <div class="callout mt24"><span class="ic">i</span><p>在 App 里这四组参数分别存在 <span class="mono">glass_type / glass_texture / glass / glass_color / wallpaper_blur / text_color / font_scale</span> 里，和上面控件一一对应。</p></div>
+  </div>
+</section>
+
+<!-- ============================================================
+     视图：安全与隐私
+     ============================================================ -->
+<section class="page" data-r="/security">
+  <div class="sec">
+<span class="eyebrow"><i></i>安全与隐私</span>
+    <h2>没有账号，也没有统计 SDK</h2>
+    <p class="lead mt14">True Realm 不注册、不登录、不接入任何第三方分析或广告组件。体检结果全部落在本机，只有你点导出或分享时才会离开设备。</p>
+
+    <div class="grid g3 mt40">
+      <div class="glass card"><div class="card-h"><span class="dot"></span><h3>数据不出端</h3></div><p>定位、坐标、诊断结果、历史记录都存在应用私有目录，卸载即清除。</p></div>
+      <div class="glass card"><div class="card-h"><span class="dot"></span><h3>零第三方依赖</h3></div><p>不用 Gradle、不用 AndroidX、不带任何 SDK。整个安装包 5.8 MB，其中大半是字体。</p></div>
+      <div class="glass card"><div class="card-h"><span class="dot"></span><h3>网络请求可解释</h3></div><p>只向你主动触发的检测目标发请求：IP 查询、天气、DoH、诊断探针。没有后台心跳。</p></div>
+    </div>
+
+    <h3 class="mt40" style="margin-bottom:14px">权限清单</h3>
+    <div class="twrap glass">
+      <table>
+        <thead><tr><th>权限</th><th>用途</th><th>必需性</th></tr></thead>
+        <tbody>
+          <tr><td><span class="mono">ACCESS_FINE_LOCATION</span></td><td><span>GNSS 精确定位，决定精度半径与卫星数</span></td><td><span class="chip s">核心</span></td></tr>
+<tr><td><span class="mono">ACCESS_COARSE_LOCATION</span></td><td><span>基站粗定位，精确定位不可用时兜底</span></td><td><span class="chip s">核心</span></td></tr>
+          <tr><td><span class="mono">INTERNET</span></td><td><span>测速、诊断探针、IP 与天气查询</span></td><td><span class="chip s">核心</span></td></tr>
+          <tr><td><span class="mono">ACCESS_NETWORK_STATE</span></td><td><span>判断 Wi-Fi / 蜂窝与代理通道</span></td><td><span class="chip s">核心</span></td></tr>
+          <tr><td><span class="mono">ACCESS_WIFI_STATE</span></td><td><span>识别 Wi-Fi 环境，判断是否走了 VPN</span></td><td><span class="chip">辅助</span></td></tr>
+          <tr><td><span class="mono">READ_PHONE_STATE</span></td><td><span>读取运营商信息，用于解析器画像的同省同网判断</span></td><td><span class="chip n">可拒绝</span></td></tr>
+          <tr><td><span class="mono">NEARBY_WIFI_DEVICES</span></td><td><span>仅用于网络环境识别，声明 neverForLocation，不用于推断位置</span></td><td><span class="chip n">可拒绝</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 class="mt40" style="margin-bottom:14px">分享与校验</h3>
+<div class="glass card">
+      <p>分享走系统分享面板，直接把安装包发给对方，不经服务器中转。对方可用下面的签名指纹核对来源是否一致；只要包被重新签过，指纹就会变。</p>
+      <p class="mono mt14" style="color:var(--muted);word-break:break-all">SHA-256（证书）：f5677ff5abdf22c660fd5439bbe0f733208de144345c730e5d0bda72b6229764</p>
+      <p class="mono" style="color:var(--muted);word-break:break-all">SHA-256（v4.0 安装包）：5fdd4e57c8f6b9bb8d8a694f2b704757fb6180420d5a8257f123ca4e5eab750a</p>
+      <div class="btn-row mt14"><button class="btn btn-g" id="copyFp">复制指纹</button></div>
+    </div>
+
+    <h3 class="mt40" style="margin-bottom:14px">做不到的事，也写在这里</h3>
+    <div class="grid g2">
+      <div class="callout"><span class="ic">!</span><p>不提供防追踪、防投毒、防中间人的"保护"功能——它只做检测，不做拦截。</p></div>
+      <div class="callout"><span class="ic">!</span><p>无法保证第三方服务（IP 查询、天气、DoH）本身的可信度；所有依赖外部结果的结论都标注了强度。</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     视图：版本与安装
+     ============================================================ -->
+<section class="page" data-r="/release">
+  <div class="sec">
+    <span class="eyebrow"><i></i>版本与安装</span>
+    <h2>True Realm 4.0</h2>
+    <p class="lead mt14">v4.0 已公开分发，安装包直链下载，不经过应用商店。安装前请确认系统版本与签名指纹。</p>
+
+    <div class="grid g2 mt40" style="align-items:start">
+      <div class="glass card" style="padding:26px">
+        <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+          <img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/KDu8bMaueofyr3xQIxUcjfVnnQg" alt="应用图标" style="width:56px;height:56px;border-radius:16px;border:1px solid rgba(255,255,255,.18)" />
+          <div>
+            <h3 style="font-size:19px">True Realm</h3>
+            <p class="mono" style="color:var(--dim)">v4.0 · versionCode 23 · 5.8 MB</p>
+          </div>
+          <span class="chip s" style="margin-left:auto">已签名</span>
+        </div>
+        <div class="twrap mt24" style="border:none">
+          <table>
+            <tbody>
+              <tr><td><span>包名</span></td><td><span class="mono">com.truerealm.app</span></td></tr>
+<tr><td><span>最低系统</span></td><td><span>Android 7.0（API 24）</span></td></tr>
+              <tr><td><span>目标系统</span></td><td><span>Android 14（API 34）</span></td></tr>
+              <tr><td><span>安装包 SHA-256</span></td><td><span class="mono" style="word-break:break-all;font-size:11px">5fdd4e57…b750a</span></td></tr>
+              <tr><td><span>安装包大小</span></td><td><span class="mono">5 988 194 字节（5.8 MB）</span></td></tr>
+              <tr><td><span>分发方式</span></td><td><span>公开链接直链下载</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="btn-row mt24">
+          <a class="btn btn-p" href="https://my.feishu.cn/file/MfacbAmSQob9G2xdkfkc0fLVnme" target="_blank" rel="noopener">下载 APK</a>
+          <button class="btn btn-g" onclick="openLegal('install')">安装说明</button>
+          <button class="btn btn-g" onclick="openLegal('verify')">如何校验</button>
+        </div>
+      </div>
+
+      <div>
+        <h3 style="margin-bottom:18px">更新记录</h3>
+        <div class="timeline">
+<div class="tl-item"><b><span class="v">v4.0</span>诊断纪律成型</b><p>弱信号分条与复现升级、未复现说明；模块判不了不封存其内已成立的发现；出口类结论加 NAT 会话粘性边界。</p></div>
+          <div class="tl-item"><b><span class="v">v3.9</span>探针与透明度</b><p>SCT 三档强度（计数 / 清单核对），措辞改为"获 N 家日志签名"；3xx 打印 Location；状态码不一致先排 UA 再按改写上报。</p></div>
+          <div class="tl-item"><b><span class="v">v3.7</span>探针自检两步</b><p>站点准入与结果比对分开：静态资源作探针、锁 identity 编码、核 Content-Type 与魔数；404 比对同时比 hash。</p></div>
+          <div class="tl-item"><b><span class="v">v3.1</span>深度诊断上线</b><p>七项检测一次性接入，自写 DNS 报文、TLS 握手与 SNI 对照，全部不依赖第三方库。</p></div>
+          <div class="tl-item"><b><span class="v">v3.0</span>玻璃引擎重写</b><p>类型、质感、浓度、清晰度四维解耦，金属与磨砂终于长得不一样。</p></div>
+          <div class="tl-item"><b><span class="v">v1.0</span>第一条链路</b><p>真实地址、代理检测、测速、稳定性四件套跑通。</p></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="glass card mt40" id="dlBand" style="padding:28px;display:flex;gap:26px;flex-wrap:wrap;align-items:center">
+      <div style="flex:1 1 340px;min-width:0">
+<h3 style="font-size:20px">下载 TrueRealm 4.0</h3>
+        <p class="mt10" style="color:var(--muted);font-size:13.5px;line-height:1.75">点右侧按钮开始下载，文件名 <span class="mono">TrueRealm-v4.0.apk</span>。下载完成后先比对下面的 SHA-256，再允许"未知来源"安装。</p>
+        <p class="mono mt14" style="font-size:11px;color:var(--dim);word-break:break-all;line-height:1.7">SHA-256 5fdd4e57c8f6b9bb8d8a694f2b704757fb6180420d5a8257f123ca4e5eab750a</p>
+      </div>
+      <div class="btn-row" style="margin:0;flex:0 0 auto">
+        <a class="btn btn-p" href="https://my.feishu.cn/file/MfacbAmSQob9G2xdkfkc0fLVnme" target="_blank" rel="noopener">下载 APK · 5.8 MB</a>
+        <button class="btn btn-g" onclick="copyA('5fdd4e57c8f6b9bb8d8a694f2b704757fb6180420d5a8257f123ca4e5eab750a', this)">复制校验值</button>
+      </div>
+    </div>
+
+    <div class="callout mt24"><span class="ic">i</span><p>安装包由同一个签名证书签发，后续版本可覆盖升级；如果你拿到的是别人转发的副本，核对 SHA-256 与签名指纹即可确认未被重新打包。源码包（含构建脚本与签名文件）可另行索取。</p></div>
+  </div>
+</section>
+
+<!-- ============================================================
+视图：常见问题
+     ============================================================ -->
+<section class="page" data-r="/faq">
+  <div class="sec">
+    <span class="eyebrow"><i></i>常见问题</span>
+    <h2>可能会被问到的</h2>
+    <div class="mt40" id="faqAcc">
+      <div class="acc open">
+        <div class="acc-h"><span class="idx">Q1</span><h4>挂了 VPN，定位还会准吗？</h4><span class="plus"></span></div>
+        <div class="acc-b"><p>会。位置来自 GNSS 与基站，和网络出口是两条独立链路。VPN 只改变流量从哪出去，不改变卫星看到你在哪。这也是首页那句"真实地址"的意思。</p></div>
+      </div>
+      <div class="acc">
+        <div class="acc-h"><span class="idx">Q2</span><h4>为什么有的项目显示"不适用"？</h4><span class="plus"></span></div>
+        <div class="acc-b"><p>因为缺必要条件。比如没开代理时测 IPv6 是否绕过代理，本身没有检测能力；首次采集没有基线，也给不出"是否变化"。这里宁可写不适用，也不显示一个假的"正常"。</p></div>
+      </div>
+      <div class="acc">
+        <div class="acc-h"><span class="idx">Q3</span><h4>证书检测为什么只给到"中"？</h4><span class="plus"></span></div>
+        <div class="acc-b"><p>数日志签名、按 log_id 去重、核对公开日志清单都做了，但还没有用日志公钥对签名验签。计数不等于验证，所以强度停在［中］，界面上写的是"获 N 家日志签名"而不是"已被收录"。</p></div>
+</div>
+      <div class="acc">
+        <div class="acc-h"><span class="idx">Q4</span><h4>要不要 root？</h4><span class="plus"></span></div>
+        <div class="acc-b"><p>不需要。所有检测都走公开 API 与标准网络请求，没有任何需要提权的步骤。</p></div>
+      </div>
+      <div class="acc">
+        <div class="acc-h"><span class="idx">Q5</span><h4>数据会上传吗？</h4><span class="plus"></span></div>
+        <div class="acc-b"><p>不会。没有账号体系，也没有统计 SDK。诊断结果存在本机，只有你点导出或分享时才会离开设备。</p></div>
+      </div>
+      <div class="acc">
+        <div class="acc-h"><span class="idx">Q6</span><h4>为什么安装包只有 5.8 MB？</h4><span class="plus"></span></div>
+        <div class="acc-b"><p>因为不用 Gradle、不用 AndroidX、不带第三方库，界面是原生 View 与自绘。安装包里体积最大的部分是字体，删掉两个字重可以压到 2 MB 左右。</p></div>
+      </div>
+      <div class="acc">
+        <div class="acc-h"><span class="idx">Q7</span><h4>能换图标吗？</h4><span class="plus"></span></div>
+        <div class="acc-b"><p>内置四套图标可原地切换；也可以上传自己的图片导出成图标，再用启动器的"更改图标"换上。应用内不会伪装成另一个应用。</p></div>
+      </div>
+      <div class="acc">
+        <div class="acc-h"><span class="idx">Q8</span><h4>换了壁纸字看不清怎么办？</h4><span class="plus"></span></div>
+<div class="acc-b"><p>先调"清晰度"（背景虚化）比调"浓度"更有效；还不行就把字体颜色提亮或加深，字号也能放大。三者是独立参数，不必二选一。</p></div>
+      </div>
+      <div class="acc">
+        <div class="acc-h"><span class="idx">Q9</span><h4>测速结果和运营商宣传差很多？</h4><span class="plus"></span></div>
+        <div class="acc-b"><p>正常。测速受节点、时段、并发与无线环境共同影响。所以这里给的是多节点择优后的结果，并把抖动与丢包单独列出来，而不是只报一个峰值。</p></div>
+      </div>
+      <div class="acc">
+        <div class="acc-h"><span class="idx">Q10</span><h4>为什么同一项两次结论不一样？</h4><span class="plus"></span></div>
+        <div class="acc-b"><p>报告里会明确写"结果不稳定"并附两次原始值，不覆盖前一次。可能是网络变了、节点变了，也可能是读数问题；要定性得隔开时间窗再测。</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     视图：关于
+     ============================================================ -->
+<section class="page" data-r="/about">
+  <div class="sec">
+    <span class="eyebrow"><i></i>关于</span>
+    <h2>一个小工具，和一套不肯妥协的写法</h2>
+    <p class="lead mt14">True Realm 起因很简单：想确认"我到底在哪"和"我的流量到底从哪出去"，结果发现市面上的工具要么只给一个数字，要么把推测写成结论。于是自己写了一个。</p>
+<div class="grid g2 mt40">
+      <div class="glass card">
+        <div class="card-h"><span class="dot"></span><h3>技术栈</h3></div>
+        <p>纯 Android framework Java + XML，不用 Gradle、不用 AndroidX、零第三方依赖。构建用自写脚本串 aapt2 → javac → d8 → apksigner，从源码到签名包一条命令。</p>
+      </div>
+      <div class="glass card">
+        <div class="card-h"><span class="dot"></span><h3>为什么这样做</h3></div>
+        <p>依赖越少，包越小，能读的代码越多。5.8 MB 的安装包里没有一行是分析 SDK，也没有一行在你不知情时联网。</p>
+      </div>
+    </div>
+
+    <h3 class="mt40" style="margin-bottom:14px">路线</h3>
+    <div class="grid g3">
+      <div class="glass card"><div class="card-h"><h3>在做的</h3></div><p>用日志公钥对 SCT 签名验签，把透明度结论从［中］推到［强］。</p></div>
+      <div class="glass card"><div class="card-h"><h3>想做的</h3></div><p>自建探针源，把 HTTP 劫持从"借用公共静态资源"换成"自己的固定文件与独立 404 页"。</p></div>
+      <div class="glass card"><div class="card-h"><h3>不做的</h3></div><p>不做拦截、不做加速、不做订阅制。它就是个测量工具。</p></div>
+    </div>
+
+    <div class="glass card mt40" style="padding:28px">
+      <h3>免责声明</h3>
+      <p class="mt8">本应用提供的所有检测结果均为技术观测，不构成对任何网络服务商、设备或个人的指控。证据强度标注用于说明结论可靠程度：标［弱］的条目仅表示"值得进一步查"，不代表已确认。使用本工具进行网络诊断时，请遵守当地法律法规与服务商条款。</p>
+</div>
+  </div>
+</section>
+
+</main>
+
+<!-- ============ 页脚 ============ -->
+<footer>
+  <div class="wrap">
+    <div class="f-grid">
+      <div>
+        <div class="f-brand">
+          <img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/KDu8bMaueofyr3xQIxUcjfVnnQg" alt="True Realm" />
+          <b>True Realm</b>
+        </div>
+        <p class="sub" style="max-width:34ch;font-size:12.6px">真实地址与网络体检。定位只看硬件，结论标注强度。</p>
+        <p class="mono mt14" style="color:var(--dim);font-size:11px">v4.0 · build 23 · Android 7.0+</p>
+      </div>
+      <div class="f-col">
+        <h6>产品</h6>
+        <a href="#/product">产品能力</a>
+        <a href="#/diagnostics">深度诊断</a>
+        <a href="#/design">设计语言</a>
+        <a href="#/release">版本与安装</a>
+      </div>
+      <div class="f-col">
+        <h6>资料</h6>
+        <a href="#/security">安全与隐私</a>
+        <a href="#/faq">常见问题</a>
+        <a href="#/about">关于</a>
+        <a href="javascript:void 0" onclick="openLegal('privacy')">隐私政策</a>
+</div>
+      <div class="f-col">
+        <h6>其他</h6>
+        <a href="javascript:void 0" onclick="openLegal('terms')">使用条款</a>
+        <a href="javascript:void 0" onclick="openLegal('verify')">校验安装包</a>
+        <a href="javascript:void 0" onclick="openLegal('install')">安装说明</a>
+      </div>
+    </div>
+    <div class="f-bot">
+      <span>© 2026 True Realm. 保留所有权利。</span>
+      <div class="lgl">
+        <a onclick="openLegal('privacy')">隐私政策</a>
+        <a onclick="openLegal('terms')">使用条款</a>
+        <a onclick="openLegal('about-legal')">免责声明</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<!-- ============ 弹窗 ============ -->
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="glass modal-box">
+    <button class="modal-x" id="modalX" aria-label="关闭">×</button>
+    <h3 id="modalTitle">标题</h3>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   路由（单文件多页）
+   ============================================================ */
+const ROUTES = ['/', '/product', '/diagnostics', '/design', '/security', '/release', '/faq', '/about'];
+const TITLES = {
+  '/': 'True Realm · 真实地址与网络体检',
+  '/product': '产品能力 · True Realm',
+  '/diagnostics': '深度诊断 · True Realm',
+  '/design': '设计语言 · True Realm',
+  '/security': '安全与隐私 · True Realm',
+  '/release': '版本与安装 · True Realm',
+  '/faq': '常见问题 · True Realm',
+  '/about': '关于 · True Realm'
+};
+
+function currentRoute() {
+  const h = (location.hash || '#/').replace(/^#/, '');
+  return ROUTES.includes(h) ? h : '/';
+}
+
+function render() {
+  const r = currentRoute();
+  document.querySelectorAll('.page').forEach(p => {
+    p.classList.toggle('on', p.dataset.r === r);
+  });
+  document.querySelectorAll('[data-r]').forEach(a => {
+    a.classList.toggle('on', a.dataset.r === r);
+  });
+  document.title = TITLES[r] || TITLES['/'];
+  window.scrollTo({ top: 0, behavior: 'auto' });
+  document.getElementById('drawer').classList.remove('open');
+  document.getElementById('burger').setAttribute('aria-expanded', 'false');
+// 路由切换后重置折叠面板到默认态
+  document.querySelectorAll('#diagAcc .acc').forEach((el, i) => el.classList.toggle('open', i === 0 && r === '/diagnostics'));
+}
+
+window.addEventListener('hashchange', render);
+
+/* ============================================================
+   移动端菜单
+   ============================================================ */
+document.getElementById('burger').addEventListener('click', () => {
+  const d = document.getElementById('drawer');
+  const b = document.getElementById('burger');
+  const open = d.classList.toggle('open');
+  b.setAttribute('aria-expanded', open ? 'true' : 'false');
+});
+document.getElementById('drawer').addEventListener('click', e => {
+  if (e.target.tagName === 'A') {
+    document.getElementById('drawer').classList.remove('open');
+  }
+});
+
+/* ============================================================
+   滚动进度
+   ============================================================ */
+const prog = document.getElementById('prog');
+window.addEventListener('scroll', () => {
+const h = document.documentElement;
+  const max = h.scrollHeight - h.clientHeight;
+  prog.style.width = (max > 0 ? (h.scrollTop / max) * 100 : 0) + '%';
+}, { passive: true });
+
+/* ============================================================
+   折叠面板
+   ============================================================ */
+document.addEventListener('click', e => {
+  const head = e.target.closest('.acc-h');
+  if (!head) return;
+  const acc = head.parentElement;
+  const group = acc.parentElement;
+  const single = group && group.id === 'diagAcc';
+  if (single) {
+    group.querySelectorAll('.acc').forEach(a => { if (a !== acc) a.classList.remove('open'); });
+  }
+  acc.classList.toggle('open');
+});
+
+/* ============================================================
+   设计语言演示
+   ============================================================ */
+const TYPES = {
+  liquid: { label: '液态', rgb: [26, 42, 56],    alpha: 1.00, blur: 1.00, sat: 150 },
+  ice:    { label: '冰蓝', rgb: [30, 58, 82],    alpha: 1.14, blur: 1.06, sat: 168 },
+night:  { label: '暗夜', rgb: [11, 16, 22],    alpha: 1.42, blur: 1.10, sat: 128 },
+  metal:  { label: '金属', rgb: [118, 136, 158], alpha: 1.24, blur: 1.04, sat: 118 },
+  mist:   { label: '薄雾', rgb: [40, 58, 74],    alpha: 0.62, blur: 0.86, sat: 172 }
+};
+const TEX = { clear: { label: '通透', grain: 0 }, frost: { label: '磨砂', grain: 1 }, fog: { label: '雾面', grain: 2 } };
+
+const state = { type: 'liquid', tex: 'frost', alpha: 62, blur: 22, color: null, ink: '#ffffff', size: 14 };
+
+function applyDemo() {
+  const t = TYPES[state.type];
+  const base = state.color ? hexToRgb(state.color) : t.rgb;
+  const a = Math.min(0.95, (state.alpha / 100) * 0.92 * t.alpha);
+  const blur = Math.max(0, state.blur * t.blur);
+  const cards = document.querySelectorAll('.p-card');
+
+  cards.forEach((c, i) => {
+    const shade = i === 1 ? 0.92 : 1;
+    const A = a * shade;
+    c.style.setProperty('--g-alpha', A.toFixed(3));
+    c.style.setProperty('--g-blur', blur.toFixed(0) + 'px');
+    c.style.setProperty('--g-sat', t.sat + '%');
+c.style.setProperty('--p-size', state.size + 'px');
+    c.style.color = state.ink;
+    c.style.borderColor = 'rgba(' + base.join(',') + ',.5)';
+    c.querySelectorAll('p').forEach(p => { p.style.color = state.ink; });
+    c.querySelectorAll('h5').forEach(h => { h.style.color = state.ink; h.style.opacity = '.48'; });
+
+    // 多层背景：颗粒 / 金属高光 / 主渐变
+    const layers = [];
+    if (state.tex !== 'clear') {
+      const dot = state.tex === 'frost' ? 3 : 4.2;
+      const op = (0.04 + (state.alpha / 100) * 0.06) * (state.tex === 'fog' ? 1.6 : 1);
+      layers.push('radial-gradient(rgba(255,255,255,' + op.toFixed(3) + ') 1px, rgba(255,255,255,0) 1px)');
+      c.style.backgroundSize = dot + 'px ' + dot + 'px';
+    } else {
+      c.style.backgroundSize = 'auto';
+    }
+    if (state.type === 'metal') {
+      layers.push('linear-gradient(135deg, rgba(255,255,255,.20) 0%, rgba(255,255,255,0) 45%, rgba(255,255,255,.09) 100%)');
+    }
+    layers.push('linear-gradient(180deg, rgba(' + base.join(',') + ',' + (A * 1.12).toFixed(3) + '), rgba(' + base.join(',') + ',' + (A * 0.76).toFixed(3) + '))');
+c.style.backgroundImage = layers.join(', ');
+    c.style.backgroundColor = 'transparent';
+  });
+
+  document.getElementById('vType').textContent = TYPES[state.type].label;
+  document.getElementById('vTex').textContent = TEX[state.tex].label;
+  document.getElementById('vAlpha').textContent = state.alpha + '%';
+  document.getElementById('vBlur').textContent = Math.round(state.blur) + 'px';
+  document.getElementById('vColor').textContent = state.color ? state.color.toUpperCase() : '跟随类型';
+  document.getElementById('vInk').textContent = state.ink.toUpperCase();
+  document.getElementById('vSize').textContent = state.size + 'px';
+}
+
+function hexToRgb(h) {
+  const s = h.replace('#', '');
+  return [parseInt(s.slice(0, 2), 16), parseInt(s.slice(2, 4), 16), parseInt(s.slice(4, 6), 16)];
+}
+
+document.getElementById('segType').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  state.type = b.dataset.t;
+  [...e.currentTarget.children].forEach(x => x.classList.toggle('on', x === b));
+applyDemo();
+});
+document.getElementById('segTex').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  state.tex = b.dataset.x;
+  [...e.currentTarget.children].forEach(x => x.classList.toggle('on', x === b));
+  applyDemo();
+});
+document.getElementById('rAlpha').addEventListener('input', e => { state.alpha = +e.target.value; applyDemo(); });
+document.getElementById('rBlur').addEventListener('input', e => { state.blur = +e.target.value; applyDemo(); });
+document.getElementById('rSize').addEventListener('input', e => { state.size = +e.target.value; applyDemo(); });
+document.getElementById('cGlass').addEventListener('input', e => { state.color = e.target.value; applyDemo(); });
+document.getElementById('cInk').addEventListener('input', e => { state.ink = e.target.value; applyDemo(); });
+document.getElementById('resetColor').addEventListener('click', () => { state.color = null; applyDemo(); });
+
+/* ============================================================
+复制指纹
+   ============================================================ */
+async function copyA(text, el) {
+  const back = el.textContent;
+  try { await navigator.clipboard.writeText(text); el.textContent = '已复制'; }
+  catch (err) { el.textContent = '复制失败，请手动选择'; }
+  setTimeout(() => { el.textContent = back; }, 1800);
+}
+
+document.getElementById('copyFp').addEventListener('click', async e => {
+  const text = 'f5677ff5abdf22c660fd5439bbe0f733208de144345c730e5d0bda72b6229764';
+  try {
+    await navigator.clipboard.writeText(text);
+    e.target.textContent = '已复制';
+  } catch (err) {
+    e.target.textContent = '复制失败，请手动选择';
+  }
+  setTimeout(() => { e.target.textContent = '复制指纹'; }, 1800);
+});
+
+/* ============================================================
+   法务弹窗
+   ============================================================ */
+const LEGAL = {
+  privacy: {
+    t: '隐私政策（摘要）',
+    b: ['本应用不收集、不存储、不传输任何可识别个人身份的信息，也没有账号体系。',
+        '定位信息仅在本机用于显示坐标与地址、计算日出日落；逆地理编码可关闭，关闭后不发起地址解析请求。',
+        '体检结果与历史记录保存在应用私有目录，卸载应用即被系统清除。',
+'所有网络请求（IP 查询、天气、加密 DNS、诊断探针）由你主动触发，不包含后台心跳与设备标识上报。',
+        '导出报告与分享安装包由你主动发起，数据经系统面板直达目标，不经任何中转服务器。']
+  },
+  terms: {
+    t: '使用条款（摘要）',
+    b: ['本应用为技术观测工具，检测结果不构成对任何网络服务商、设备或个人的指控。',
+        '证据强度标注用于说明结论的可靠程度：标［弱］的条目仅表示值得进一步查，不代表已确认。',
+        '请勿将本工具用于未经授权的网络探测；使用者应自行遵守所在地法律法规与网络服务条款。',
+        '内测版本可能存在缺陷，作者不对因使用本工具产生的直接或间接损失承担责任。']
+  },
+  install: {
+    t: '安装说明',
+    b: ['1. 在"版本与安装"页点击下载，确认文件名为 TrueRealm-v4.0.apk。',
+        '2. 系统提示"未知来源应用"时，允许当前来源安装；安装完成后可关闭该开关。',
+        '3. 首次启动会申请定位权限。拒绝精确定位时仍可使用粗定位，诊断功能不受影响。',
+        '4. 需要 Android 7.0 及以上；部分诊断项（如 IPv6 绕过）需要系统支持 IPv6 并处于代理环境。',
+        '5. 若与已安装版本签名不一致，系统会拒绝覆盖安装，需先卸载旧版本。']
+  },
+  verify: {
+    t: '如何校验安装包',
+    b: ['安装包 SHA-256：5fdd4e57c8f6b9bb8d8a694f2b704757fb6180420d5a8257f123ca4e5eab750a',
+        '签名证书 SHA-256：f5677ff5abdf22c660fd5439bbe0f733208de144345c730e5d0bda72b6229764',
+        '在电脑上可用 certutil -hashfile TrueRealm.apk SHA256（Windows）或 shasum -a 256（macOS）比对第一个值。',
+        '在 Android 上可用任意哈希工具计算文件摘要；只要包被重新打包或重新签名，两个值都会变化。']
+},
+  'about-legal': {
+    t: '免责声明',
+    b: ['本应用提供的所有检测结果均为技术观测，不构成对任何网络服务商、设备或个人的指控。',
+        '部分结论依赖当前网络路径与第三方服务可用性，换网络环境后结论可能变化，报告首行会标注检测路径。',
+        '作者保留随时修改功能与判定规则的权利；已发布版本的规则说明以应用内与本站点文案为准。']
+  }
+};
+
+function openLegal(key) {
+  const d = LEGAL[key]; if (!d) return;
+  document.getElementById('modalTitle').textContent = d.t;
+  document.getElementById('modalBody').innerHTML = d.b.map(x => '<p>' + x + '</p>').join('');
+  document.getElementById('modal').classList.add('on');
+}
+document.getElementById('modalX').addEventListener('click', () => document.getElementById('modal').classList.remove('on'));
+document.getElementById('modal').addEventListener('click', e => {
+  if (e.target.id === 'modal') document.getElementById('modal').classList.remove('on');
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') document.getElementById('modal').classList.remove('on');
+});
+
+/* ============================================================
+   启动
+   ============================================================ */
+applyDemo();
+render();
+</script>
+</body>
+</html>
